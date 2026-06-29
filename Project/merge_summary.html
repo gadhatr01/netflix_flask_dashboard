@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Netflix Data Merge Summary</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; color: #222; }
+    .card { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+    pre { background: #f6f8fa; padding: 12px; border-radius: 6px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; }
+    h2 { margin-top: 0; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Merge Code</h2>
+    <pre><code>import pandas as pd
+from pathlib import Path
+
+xlsx_path = Path('partpdf_1782719072842_partpdf_1772778998739_partpdf_1763620928546_netflix_titles.xlsx')
+
+netflix_titles = pd.read_excel(xlsx_path, sheet_name='netflix_titles')
+directors = pd.read_excel(xlsx_path, sheet_name='netflix_titles_directors')
+countries = pd.read_excel(xlsx_path, sheet_name='netflix_titles_countries')
+cast = pd.read_excel(xlsx_path, sheet_name='netflix_titles_cast')
+categories = pd.read_excel(xlsx_path, sheet_name='netflix_titles_category')
+
+def aggregate_values(df, key_col, value_col):
+    return (
+        df.groupby(key_col, as_index=False)[value_col]
+          .agg(lambda values: ', '.join(values.dropna().astype(str)))
+          .rename(columns={value_col: value_col})
+    )
+
+directors = aggregate_values(directors, 'show_id', 'director')
+countries = aggregate_values(countries, 'show_id', 'country')
+cast = aggregate_values(cast, 'show_id', 'cast')
+categories = aggregate_values(categories, 'show_id', 'listed_in')
+
+master_df = (
+    netflix_titles
+    .merge(directors, on='show_id', how='left')
+    .merge(countries, on='show_id', how='left')
+    .merge(cast, on='show_id', how='left')
+    .merge(categories, on='show_id', how='left')
+)
+
+master_df.info()</code></pre>
+  </div>
+
+  <div class="card">
+    <h2>Final DataFrame info()</h2>
+    <pre><code>&lt;class 'pandas.core.frame.DataFrame'&gt;
+RangeIndex: 6236 entries, 0 to 6235
+Data columns (total 13 columns):
+ #   Column            Non-Null Count  Dtype
+---  ------            --------------  -----
+ 0   duration_minutes  4267 non-null   object
+ 1   duration_seasons  1971 non-null   object
+ 2   type              6235 non-null   object
+ 3   title             6235 non-null   object
+ 4   date_added        6223 non-null   object
+ 5   release_year      6234 non-null   float64
+ 6   rating            6223 non-null   object
+ 7   description       6233 non-null   object
+ 8   show_id           6232 non-null   float64
+ 9   director          4263 non-null   object
+10   country           5756 non-null   object
+11   cast              5663 non-null   object
+12   listed_in         6232 non-null   object
+memory usage: 633.5+ KB</code></pre>
+  </div>
+
+  <div class="card">
+    <h2>Markdown Answer</h2>
+    <p>I used a left join to combine the main Netflix titles table with the supporting sheets. This is the most appropriate choice because the primary table, <code>netflix_titles</code>, contains the main record for each title, and I want to preserve every title from that table while adding matching information from the other sheets. An inner join would drop shows that do not have a matching row in one of the auxiliary sheets, and right or outer joins would shift the focus away from the main Netflix titles dataset.</p>
+  </div>
+</body>
+</html>
